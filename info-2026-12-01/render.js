@@ -1,0 +1,25 @@
+window.toData=async u=>{const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})};
+window.idbPut=(k,v)=>new Promise((res,rej)=>{const o=indexedDB.open('slm_info',1);o.onupgradeneeded=()=>o.result.createObjectStore('img');o.onsuccess=()=>{const tx=o.result.transaction('img','readwrite');tx.objectStore('img').put(v,k);tx.oncomplete=()=>res(1);tx.onerror=rej}});
+window.idbGet=k=>new Promise((res)=>{const o=indexedDB.open('slm_info',1);o.onupgradeneeded=()=>o.result.createObjectStore('img');o.onsuccess=()=>{const q=o.result.transaction('img').objectStore('img').get(k);q.onsuccess=()=>res(q.result)}});
+window.slmInfo=async c=>{
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const hero=await toData(c.hero),pic=await toData(c.pic),logo=localStorage.getItem('slm_logo_den240');
+const cell=(x,cls='')=>`<div class="t ${cls}"><div class="n">${esc(x[0])}<small>${esc(x[1]||'')}</small></div><div class="l">${esc(x[2])}</div><div class="s">${esc(x[3]||'')}</div></div>`;
+const C=c.cells;
+const css=`*{box-sizing:border-box;margin:0;padding:0}.R{width:1200px;height:1200px;background:#f2f3f5;font-family:'Segoe UI',Inter,Arial,sans-serif;color:#15171a;position:relative;overflow:hidden}.g{position:absolute;left:32px;top:14px;width:1136px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(6,168px) 66px;gap:14px}.t{background:#fff;border:1px solid #e1e3e8;border-radius:26px;position:relative;overflow:hidden;padding:18px 20px;display:flex;flex-direction:column;justify-content:flex-end}.w2{grid-column:span 2}.w4{grid-column:span 4}.h2{grid-row:span 2}.n{font-size:${c.nsize||46}px;font-weight:800;letter-spacing:-1px;line-height:1;color:${c.acc};white-space:nowrap}.n small{font-size:22px;font-weight:700;margin-left:4px}.l{font-size:21px;font-weight:600;line-height:1.25;margin-top:8px}.s{font-size:17px;color:#5b6068;margin-top:3px;font-weight:500;line-height:1.3}.hero{padding:0;flex-direction:row;align-items:center;justify-content:flex-start}.glow{background:${c.accB};box-shadow:inset 0 0 0 3px ${c.acc}}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.chip{border:2px solid #b9bec7;border-radius:99px;padding:6px 13px;font-size:18px;font-weight:600;white-space:nowrap}.pic{padding:0;justify-content:flex-end}.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${c.picPos||'center'}}.cap{position:relative;background:#fff;padding:14px 20px}.foot{flex-direction:row;align-items:center;justify-content:space-between;padding:0 6px;background:transparent;border:0}.foot div{font-size:18px;color:#5b6068}`;
+const html=`<div xmlns="http://www.w3.org/1999/xhtml" class="R"><style>${css}</style><div class="g">
+<div class="t w4 h2 hero"><div style="width:460px;height:320px;display:flex;align-items:center;justify-content:center;margin-left:20px"><img src="${hero}" style="max-width:440px;max-height:300px;object-fit:contain"/></div><div style="margin-left:24px;padding-right:24px"><div style="font-size:22px;font-weight:700;letter-spacing:3px;color:${c.acc}">${esc(c.brand)}</div><div style="font-size:${c.tsize||64}px;font-weight:800;line-height:1.05;margin-top:8px">${esc(c.name)}</div><div style="font-size:22px;color:#5b6068;margin-top:10px">${esc(c.sub)}</div><div class="chips">${c.chips.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div></div></div>
+${cell(c.glow,'w2 glow')}${cell(C[0])}${cell(C[1])}
+${cell(C[2])}${cell(C[3])}${cell(C[4])}${cell(C[5])}
+<div class="t w2 h2 pic"><img src="${pic}"/><div class="cap"><div class="l" style="margin-top:0">${esc(c.cap[0])}</div><div class="s">${esc(c.cap[1])}</div></div></div>${cell(C[6])}${cell(C[7])}${cell(C[8])}${cell(C[9])}
+<div class="t w4 foot"><img src="${logo}" style="width:120px"/><div>Thông số theo nhà sản xuất ${esc(c.maker)} · songlongmedia.com</div></div>
+</div></div>`;
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200"><foreignObject width="1200" height="1200">${html}</foreignObject></svg>`;
+const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
+const cv=document.createElement('canvas');cv.width=1200;cv.height=1200;cv.getContext('2d').drawImage(img,0,0);
+const out=cv.toDataURL('image/jpeg',0.88);await idbPut(c.key,out);
+// overflow check via hidden DOM
+const box=document.createElement('div');box.style='position:fixed;left:-3000px;top:0';box.innerHTML=html;document.body.appendChild(box);await new Promise(r=>setTimeout(r,50));
+const of=[...box.querySelectorAll('.t')].filter(t=>t.scrollWidth>t.clientWidth+1||t.scrollHeight>t.clientHeight+1).map(t=>t.textContent.trim().slice(0,30));box.remove();
+return c.key+' '+Math.round(out.length/1365)+'KB overflow:'+JSON.stringify(of)};
+window.showK=async k=>{document.getElementById('_pv')?.remove();const d=await idbGet(k);const i=document.createElement('img');i.id='_pv';i.src=d;i.style='position:fixed;left:0;top:0;height:100vh;z-index:99999;background:#fff';document.body.appendChild(i)};
